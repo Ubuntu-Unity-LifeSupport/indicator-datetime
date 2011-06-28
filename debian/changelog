@@ -1,3 +1,9 @@
+indicator-datetime (0.2.90-0ubuntu4) oneiric; urgency=low
+
+  * No change rebuild to fix badly packaged diff.gz from last time
+
+ -- Michael Terry <mterry@ubuntu.com>  Tue, 28 Jun 2011 17:55:25 +0100
+
 indicator-datetime (0.2.90-0ubuntu3) oneiric; urgency=low
 
   * debian/rules, debian/control:

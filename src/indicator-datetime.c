@@ -761,18 +761,11 @@ set_label_to_time_in_zone (IndicatorDatetime * self, GtkLabel * label,
                            GTimeZone * tz, const gchar * format,
                            GDateTime ** datetime)
 {
-	gboolean unref_tz = FALSE;
-	if (tz == NULL) {
-		gchar * zone = read_timezone ();
-		if (zone == NULL)
-			return;
-		tz = g_time_zone_new(zone);
-		unref_tz = TRUE;
-		g_free (zone);
-	}
-
 	GDateTime * datetime_now;
-	datetime_now = g_date_time_new_now(tz);
+	if (tz == NULL)
+		datetime_now = g_date_time_new_now_local();
+	else
+		datetime_now = g_date_time_new_now(tz);
 
 	gchar * timestr;
 	if (format == NULL) {
@@ -799,9 +792,6 @@ set_label_to_time_in_zone (IndicatorDatetime * self, GtkLabel * label,
 		*datetime = datetime_now;
 	else
 		g_date_time_unref(datetime_now);
-
-	if (unref_tz)
-		g_time_zone_unref(tz);
 
 	return;
 }
