@@ -1,0 +1,248 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: ted@canonical.com\n"
+"POT-Creation-Date: 2012-07-05 17:07-0400\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: ../src/datetime-service.c:342
+msgid "Error getting time"
+msgstr ""
+
+#. eranslators: strftime(3) style date format on top of the menu when you click on the clock
+#: ../src/datetime-service.c:348
+msgid "%A, %e %B %Y"
+msgstr ""
+
+#: ../src/datetime-service.c:558
+msgid "Add Event…"
+msgstr ""
+
+#. TRANSLATORS: This is a strftime string for the day for full day events
+#. in the menu.  It should most likely be either '%A' for a full text day
+#. (Wednesday) or '%a' for a shortened one (Wed).  You should only need to
+#. change for '%a' in the case of langauges with very long day names.
+#: ../src/datetime-service.c:910
+#, c-format
+msgid "%A"
+msgstr ""
+
+#: ../src/datetime-service.c:1062
+msgid "No date yet…"
+msgstr ""
+
+#: ../src/datetime-service.c:1099
+msgid "Time & Date Settings…"
+msgstr ""
+
+#: ../src/datetime-service.c:1370
+msgid ""
+"Unable to get a GeoClue client!  Geolocation based timezone support will not "
+"be available."
+msgstr ""
+
+#: ../src/datetime-prefs.c:658
+msgid "You need to choose a location to change the time zone."
+msgstr ""
+
+#: ../src/datetime-prefs.c:689
+msgid "Unlock to change these settings"
+msgstr ""
+
+#: ../src/datetime-prefs.c:690
+msgid "Lock to prevent further changes"
+msgstr ""
+
+#: ../src/datetime-prefs-locations.c:251
+msgid "You need to complete this location for it to appear in the menu."
+msgstr ""
+
+#: ../src/datetime-prefs-locations.c:462
+msgid "Location"
+msgstr ""
+
+#: ../src/datetime-prefs-locations.c:477
+msgid "Time"
+msgstr ""
+
+#. TRANSLATORS: A format string for the strftime function for
+#. a clock showing 12-hour time with seconds.
+#: ../src/utils.c:204
+msgid "%l:%M:%S %p"
+msgstr ""
+
+#. TRANSLATORS: A format string for the strftime function for
+#. a clock showing 24-hour time with seconds.
+#: ../src/utils.c:212
+msgid "%H:%M:%S"
+msgstr ""
+
+#. TRANSLATORS:  This is a format string passed to strftime to represent
+#. the day of the week, the month and the day of the month.
+#: ../src/utils.c:231
+msgid "%a %b %e"
+msgstr ""
+
+#. TRANSLATORS:  This is a format string passed to strftime to represent
+#. the month and the day of the month.
+#: ../src/utils.c:235
+msgid "%b %e"
+msgstr ""
+
+#. TRANSLATORS:  This is a format string passed to strftime to represent
+#. the day of the week.
+#: ../src/utils.c:239
+#, c-format
+msgid "%a"
+msgstr ""
+
+#. TRANSLATORS: This is a format string passed to strftime to combine the
+#. date and the time.  The value of "%s %s" would result in a string like
+#. this in US English 12-hour time: 'Fri Jul 16 11:50 AM'
+#: ../src/utils.c:248
+#, c-format
+msgid "%s %s"
+msgstr ""
+
+#. TRANSLATORS: A format string for the strftime function for
+#. a clock showing 12-hour time without seconds.
+#: ../src/settings-shared.h:48
+msgid "%l:%M %p"
+msgstr ""
+
+#. TRANSLATORS: A format string for the strftime function for
+#. a clock showing 24-hour time without seconds.
+#: ../src/settings-shared.h:52
+msgid "%H:%M"
+msgstr ""
+
+#. TRANSLATORS: A format string for the strftime function for
+#. a clock showing the day of the week and the time in 12-hour format without
+#. seconds.
+#: ../src/settings-shared.h:60
+msgid "%a %l:%M %p"
+msgstr ""
+
+#. TRANSLATORS: A format string for the strftime function for
+#. a clock showing the day of the week and the time in 24-hour format without
+#. seconds.  Information is available in this Launchpad answer:
+#. https://answers.launchpad.net/ubuntu/+source/indicator-datetime/+question/149752
+#: ../src/settings-shared.h:66
+msgid "%a %H:%M"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:1
+msgid "Locations"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:2
+msgid "Add a Location…"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:3
+msgid "Remove This Location"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:4
+msgid "_Location:"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:5
+msgid "_Manually"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:6
+msgid "_Automatically from the Internet"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:7
+msgid "Set the time:"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:8
+msgid "_Date:"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:9
+msgid "Tim_e:"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:10
+msgid "_Time & Date"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:11
+msgid "_Show a clock in the menu bar"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:12
+msgid "In the clock, show:"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:13
+msgid "_Weekday"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:14
+msgid "_Date and month"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:15
+msgid "_12-hour time"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:16
+msgid "_24-hour time"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:17
+msgid "Seco_nds"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:18
+msgid "In the clock’s menu, show:"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:19
+msgid "_Monthly calendar"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:20
+msgid "Include week num_bers"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:21
+msgid "Coming _events from Evolution Calendar"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:22
+msgid "Time in _other locations"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:23
+msgid "Choose _Locations…"
+msgstr ""
+
+#: ../data/datetime-dialog.ui.h:24
+msgid "_Clock"
+msgstr ""
+
+#: ../data/indicator-datetime-preferences.desktop.in.h:1
+msgid "Time & Date"
+msgstr ""
+
+#: ../data/indicator-datetime-preferences.desktop.in.h:2
+msgid "Change your clock and date settings"
+msgstr ""
