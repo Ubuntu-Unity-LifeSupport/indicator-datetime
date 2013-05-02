@@ -41,7 +41,7 @@ Depends: ${shlibs:Depends},
          gnome-control-center,
          geoclue-ubuntu-geoip | geoclue-provider,
          systemd-services,
-         systemd-shim
+         systemd-shim,
 Recommends: indicator-applet | indicator-renderer,
             evolution-data-server,
 Description: Simple clock
