@@ -584,7 +584,7 @@ get_all_appointments_this_month (IndicatorDatetimeService * self)
 
       calendar_date = get_calendar_date (self);
       g_date_time_get_ymd (calendar_date, &y, &m, &d);
-      begin = g_date_time_new_local (y, m, 0,
+      begin = g_date_time_new_local (y, m, 1,
                                      0, 0, 0);
       end = g_date_time_new_local (y, m, g_date_get_days_in_month(m,y),
                                    23, 59, 0);
@@ -1447,19 +1447,19 @@ init_gactions (IndicatorDatetimeService * self)
 
   a = g_simple_action_new_stateful ("desktop-header", NULL,
                                     create_desktop_header_state (self));
-  g_simple_action_group_insert (p->actions, G_ACTION(a));
+  g_action_map_add_action (G_ACTION_MAP(p->actions), G_ACTION(a));
   p->desktop_header_action = a;
 
   a = g_simple_action_new_stateful ("phone-header", NULL,
                                     create_phone_header_state (self));
-  g_simple_action_group_insert (p->actions, G_ACTION(a));
+  g_action_map_add_action (G_ACTION_MAP(p->actions), G_ACTION(a));
   p->phone_header_action = a;
 
   /* add the calendar action */
   a = g_simple_action_new_stateful ("calendar",
                                     G_VARIANT_TYPE_INT64,
                                     create_calendar_state (self));
-  g_simple_action_group_insert (p->actions, G_ACTION(a));
+  g_action_map_add_action (G_ACTION_MAP(p->actions), G_ACTION(a));
   g_signal_connect (a, "activate",
                     G_CALLBACK(on_calendar_action_activated), self);
   p->calendar_action = a;
