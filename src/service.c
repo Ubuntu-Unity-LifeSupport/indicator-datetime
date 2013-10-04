@@ -498,7 +498,7 @@ create_phone_header_state (IndicatorDatetimeService * self)
 
   /* label */
   now = indicator_datetime_service_get_localtime (self);
-  fmt = get_terse_time_format_string (now);
+  fmt = get_terse_header_time_format_string ();
   label = g_date_time_format (now, fmt);
 
   /* icon */
@@ -1283,7 +1283,7 @@ on_phone_settings_activated (GSimpleAction * a      G_GNUC_UNUSED,
                              GVariant      * param  G_GNUC_UNUSED,
                              gpointer        gself  G_GNUC_UNUSED)
 {
-  url_dispatch_send ("settings://system/time-date", NULL, NULL);
+  url_dispatch_send ("settings:///system/time-date", NULL, NULL);
 }
 
 static void
