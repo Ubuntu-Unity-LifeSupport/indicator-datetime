@@ -1,5 +1,5 @@
 /*
- * Copyright 2013 Canonical Ltd.
+ * Copyright 2014 Canonical Ltd.
  *
  * This program is free software: you can redistribute it and/or modify it
  * under the terms of the GNU General Public License version 3, as published
@@ -17,9 +17,7 @@
  *   Charles Kerr <charles.kerr@canonical.com>
  */
 
-#include <datetime/planner-eds.h>
-
-#include <datetime/appointment.h>
+#include <datetime/engine-eds.h>
 
 #include <libical/ical.h>
 #include <libical/icaltime.h>
@@ -38,28 +36,15 @@ namespace datetime {
 *****
 ****/
 
-class PlannerEds::Impl
+class EdsEngine::Impl
 {
 public:
 
-    Impl(PlannerEds& owner, const std::shared_ptr<Clock>& clock):
+    Impl(EdsEngine& owner):
         m_owner(owner),
-        m_clock(clock),
         m_cancellable(g_cancellable_new())
     {
         e_source_registry_new(m_cancellable, on_source_registry_ready, this);
-
-        m_clock->minute_changed.connect([this](){
-            g_debug("rebuilding upcoming because the clock's minute_changed");
-            rebuild_soon(UPCOMING);
-        });
-
-        m_owner.time.changed().connect([this](const DateTime& dt) {
-            g_debug("planner's datetime property changed to %s; calling rebuild_soon()", dt.format("%F %T").c_str());
-            rebuild_soon(MONTH);
-        });
-
-        rebuild_soon(ALL);
     }
 
     ~Impl()
@@ -78,7 +63,98 @@ public:
         g_clear_object(&m_source_registry);
     }
 
+    core::Signal<>& changed()
+    {
+        return m_changed;
+    }
+
+    void get_appointments(const DateTime& begin,
+                          const DateTime& end,
+                          const Timezone& timezone,
+                          std::function<void(const std::vector<Appointment>&)> func)
+    {
+        const auto begin_timet = begin.to_unix();
+        const auto end_timet = end.to_unix();
+
+        const auto b_str = begin.format("%F %T");
+        const auto e_str = end.format("%F %T");
+        g_debug("getting all appointments from [%s ... %s]", b_str.c_str(), e_str.c_str());
+
+        /**
+        ***  init the default timezone
+        **/
+
+        icaltimezone * default_timezone = nullptr;
+        const auto tz = timezone.timezone.get().c_str();
+        if (tz && *tz)
+        {
+            default_timezone = icaltimezone_get_builtin_timezone(tz);
+
+            if (default_timezone == nullptr) // maybe str is a tzid?
+                default_timezone = icaltimezone_get_builtin_timezone_from_tzid(tz);
+
+            g_debug("default_timezone is %p", (void*)default_timezone);
+        }
+
+        /**
+        ***  walk through the sources to build the appointment list
+        **/
+
+        auto task_deleter = [](Task* task){
+            // give the caller the (sorted) finished product
+            auto& a = task->appointments;
+            std::sort(a.begin(), a.end(), [](const Appointment& a, const Appointment& b){return a.begin < b.begin;});
+            task->func(a);
+            // we're done; delete the task
+            g_debug("time to delete task %p", (void*)task);
+            delete task;
+        };
+
+        std::shared_ptr<Task> main_task(new Task(this, func), task_deleter);
+
+        for (auto& kv : m_clients)
+        {
+            auto& client = kv.second;
+            if (default_timezone != nullptr)
+                e_cal_client_set_default_timezone(client, default_timezone);
+
+            // start a new subtask to enumerate all the components in this client.
+            auto& source = kv.first;
+            auto extension = e_source_get_extension(source, E_SOURCE_EXTENSION_CALENDAR);
+            const auto color = e_source_selectable_get_color(E_SOURCE_SELECTABLE(extension));
+            g_debug("calling e_cal_client_generate_instances for %p", (void*)client);
+            e_cal_client_generate_instances(client,
+                                            begin_timet,
+                                            end_timet,
+                                            m_cancellable,
+                                            my_get_appointments_foreach,
+                                            new AppointmentSubtask (main_task, client, color),
+                                            [](gpointer g){delete static_cast<AppointmentSubtask*>(g);});
+        }
+    }
+
 private:
+
+    void set_dirty_now()
+    {
+        m_changed();
+    }
+
+    static gboolean set_dirty_now_static (gpointer gself)
+    {
+        auto self = static_cast<Impl*>(gself);
+        self->m_rebuild_tag = 0;
+        self->set_dirty_now();
+        return G_SOURCE_REMOVE;
+    }
+
+    void set_dirty_soon()
+    {
+        static const int ARBITRARY_BATCH_MSEC = 200;
+
+        if (m_rebuild_tag == 0)
+            m_rebuild_tag = g_timeout_add(ARBITRARY_BATCH_MSEC, set_dirty_now_static, this);
+    }
 
     static void on_source_registry_ready(GObject* /*source*/, GAsyncResult* res, gpointer gself)
     {
@@ -183,8 +259,8 @@ private:
                                    on_client_view_ready,
                                    self);
 
-            g_debug("client connected; calling rebuild_soon()");
-            self->rebuild_soon(ALL);
+            g_debug("client connected; calling set_dirty_soon()");
+            self->set_dirty_soon();
         }
     }
 
@@ -204,8 +280,8 @@ private:
             g_signal_connect(view, "objects-added", G_CALLBACK(on_view_objects_added), self);
             g_signal_connect(view, "objects-modified", G_CALLBACK(on_view_objects_modified), self);
             g_signal_connect(view, "objects-removed", G_CALLBACK(on_view_objects_removed), self);
-            g_debug("view connected; calling rebuild_soon()");
-            self->rebuild_soon(ALL);
+            g_debug("view connected; calling set_dirty_soon()");
+            self->set_dirty_soon();
         }
         else if(error != nullptr)
         {
@@ -219,17 +295,17 @@ private:
     static void on_view_objects_added(ECalClientView* /*view*/, gpointer /*objects*/, gpointer gself)
     {
         g_debug("%s", G_STRFUNC);
-        static_cast<Impl*>(gself)->rebuild_soon(ALL);
+        static_cast<Impl*>(gself)->set_dirty_soon();
     }
     static void on_view_objects_modified(ECalClientView* /*view*/, gpointer /*objects*/, gpointer gself)
     {
         g_debug("%s", G_STRFUNC);
-        static_cast<Impl*>(gself)->rebuild_soon(ALL);
+        static_cast<Impl*>(gself)->set_dirty_soon();
     }
     static void on_view_objects_removed(ECalClientView* /*view*/, gpointer /*objects*/, gpointer gself)
     {
         g_debug("%s", G_STRFUNC);
-        static_cast<Impl*>(gself)->rebuild_soon(ALL);
+        static_cast<Impl*>(gself)->set_dirty_soon();
     }
 
     static void on_source_disabled(ESourceRegistry* /*registry*/, ESource* source, gpointer gself)
@@ -248,7 +324,7 @@ private:
             g_warn_if_fail(n_disconnected == 3);
             g_object_unref(view);
             m_views.erase(vit);
-            rebuild_soon(ALL);
+            set_dirty_soon();
         }
 
         // if an ECalClient is associated with this source, remove it
@@ -258,7 +334,7 @@ private:
             auto& client = cit->second;
             g_object_unref(client);
             m_clients.erase(cit);
-            rebuild_soon(ALL);
+            set_dirty_soon();
         }
     }
 
@@ -275,14 +351,14 @@ private:
         {
             g_object_unref(*sit);
             m_sources.erase(sit);
-            rebuild_soon(ALL);
+            set_dirty_soon();
         }
     }
 
     static void on_source_changed(ESourceRegistry* /*registry*/, ESource* /*source*/, gpointer gself)
     {
-        g_debug("source changed; calling rebuild_soon()");
-        static_cast<Impl*>(gself)->rebuild_soon(ALL);
+        g_debug("source changed; calling set_dirty_soon()");
+        static_cast<Impl*>(gself)->set_dirty_soon();
     }
 
 private:
@@ -309,137 +385,6 @@ private:
                 color = color_in;
         }
     };
-
-    void rebuild_soon(int rebuild_flags)
-    {
-        static const guint ARBITRARY_INTERVAL_SECS = 2;
-
-        m_rebuild_flags |= rebuild_flags;
-
-        if (m_rebuild_tag == 0)
-            m_rebuild_tag = g_timeout_add_seconds(ARBITRARY_INTERVAL_SECS, rebuild_now_static, this);
-    }
-
-    static gboolean rebuild_now_static(gpointer gself)
-    {
-        auto self = static_cast<Impl*>(gself);
-        const auto flags = self->m_rebuild_flags;
-        self->m_rebuild_tag = 0;
-        self->m_rebuild_flags = 0;
-        self->rebuild_now(flags);
-        return G_SOURCE_REMOVE;
-    }
-
-    void rebuild_now(int rebuild_flags)
-    {
-        if (rebuild_flags & UPCOMING)
-            rebuild_upcoming();
-
-        if (rebuild_flags & MONTH)
-            rebuild_month();
-    }
-
-    void rebuild_month()
-    {
-        const auto ref = m_owner.time.get().get();
-        auto month_begin = g_date_time_add_full(ref,
-                                                0, // subtract no years
-                                                0, // subtract no months
-                                                -(g_date_time_get_day_of_month(ref)-1),
-                                                -g_date_time_get_hour(ref),
-                                                -g_date_time_get_minute(ref),
-                                                -g_date_time_get_seconds(ref));
-        auto month_end = g_date_time_add_full(month_begin, 0, 1, 0, 0, 0, -0.1);
-
-        get_appointments(month_begin, month_end, [this](const std::vector<Appointment>& appointments) {
-            g_debug("got %d appointments in this calendar month", (int)appointments.size());
-            m_owner.this_month.set(appointments);
-        });
-    
-        g_date_time_unref(month_end);
-        g_date_time_unref(month_begin);
-    }
-
-    void rebuild_upcoming()
-    {
-        const auto ref = m_clock->localtime();
-        const auto begin = g_date_time_add_minutes(ref.get(),-10);
-        const auto end = g_date_time_add_months(begin,1);
-
-        get_appointments(begin, end, [this](const std::vector<Appointment>& appointments) {
-            g_debug("got %d upcoming appointments", (int)appointments.size());
-            m_owner.upcoming.set(appointments);
-        });
-
-        g_date_time_unref(end);
-        g_date_time_unref(begin);
-    }
-
-    void get_appointments(GDateTime* begin_dt, GDateTime* end_dt, appointment_func func)
-    {
-        const auto begin = g_date_time_to_unix(begin_dt);
-        const auto end = g_date_time_to_unix(end_dt);
-
-        auto begin_str = g_date_time_format(begin_dt, "%F %T");
-        auto end_str = g_date_time_format(end_dt, "%F %T");
-        g_debug("getting all appointments from [%s ... %s]", begin_str, end_str);
-        g_free(begin_str);
-        g_free(end_str);
-
-        /**
-        ***  init the default timezone
-        **/
-
-        icaltimezone * default_timezone = nullptr;
-
-        const auto tz = g_date_time_get_timezone_abbreviation(m_owner.time.get().get());
-        g_debug("%s tz is %s", G_STRLOC, tz);
-        if (tz && *tz)
-        {
-            default_timezone = icaltimezone_get_builtin_timezone(tz);
-
-            if (default_timezone == nullptr) // maybe str is a tzid?
-                default_timezone = icaltimezone_get_builtin_timezone_from_tzid(tz);
-
-            g_debug("default_timezone is %p", (void*)default_timezone);
-        }
-
-        /**
-        ***  walk through the sources to build the appointment list
-        **/
-
-        auto task_deleter = [](Task* task){
-            // give the caller the (sorted) finished product
-            auto& a = task->appointments;
-            std::sort(a.begin(), a.end(), [](const Appointment& a, const Appointment& b){return a.begin < b.begin;});
-            task->func(a);
-            // we're done; delete the task
-            g_debug("time to delete task %p", (void*)task);
-            delete task;
-        };
-
-        std::shared_ptr<Task> main_task(new Task(this, func), task_deleter);
-
-        for (auto& kv : m_clients)
-        {
-            auto& client = kv.second;
-            if (default_timezone != nullptr)
-                e_cal_client_set_default_timezone(client, default_timezone);
-
-            // start a new subtask to enumerate all the components in this client.
-            auto& source = kv.first;
-            auto extension = e_source_get_extension(source, E_SOURCE_EXTENSION_CALENDAR);
-            const auto color = e_source_selectable_get_color(E_SOURCE_SELECTABLE(extension));
-            g_debug("calling e_cal_client_generate_instances for %p", (void*)client);
-            e_cal_client_generate_instances(client,
-                                            begin,
-                                            end,
-                                            m_cancellable,
-                                            my_get_appointments_foreach,
-                                            new AppointmentSubtask (main_task, client, color),
-                                            [](gpointer g){delete static_cast<AppointmentSubtask*>(g);});
-        }
-    }
 
     struct UrlSubtask
     {
@@ -543,21 +488,43 @@ private:
         delete subtask;
     }
 
-    PlannerEds& m_owner;
-    std::shared_ptr<Clock> m_clock;
+    EdsEngine& m_owner;
+    core::Signal<> m_changed;
     std::set<ESource*> m_sources;
     std::map<ESource*,ECalClient*> m_clients;
     std::map<ESource*,ECalClientView*> m_views;
     GCancellable* m_cancellable = nullptr;
     ESourceRegistry* m_source_registry = nullptr;
     guint m_rebuild_tag = 0;
-    guint m_rebuild_flags = 0;
-    enum { UPCOMING=(1<<0), MONTH=(1<<1), ALL=UPCOMING|MONTH };
 };
 
-PlannerEds::PlannerEds(const std::shared_ptr<Clock>& clock): p(new Impl(*this, clock)) {}
+/***
+****
+***/
 
-PlannerEds::~PlannerEds() =default;
+EdsEngine::EdsEngine():
+    p(new Impl(*this))
+{
+}
+
+EdsEngine::~EdsEngine() =default;
+
+core::Signal<>& EdsEngine::changed()
+{
+    return p->changed();
+}
+
+void EdsEngine::get_appointments(const DateTime& begin,
+                                 const DateTime& end,
+                                 const Timezone& tz,
+                                 std::function<void(const std::vector<Appointment>&)> func)
+{
+    p->get_appointments(begin, end, tz, func);
+}
+
+/***
+****
+***/
 
 } // namespace datetime
 } // namespace indicator
