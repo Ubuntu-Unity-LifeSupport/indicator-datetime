@@ -141,7 +141,7 @@ main(int /*argc*/, char** /*argv*/)
     MenuFactory factory(actions, state);
 
     // set up the snap decisions
-    Snap snap;
+    Snap snap (state->clock, state->settings);
     auto alarm_queue = create_simple_alarm_queue(state->clock, engine, timezone);
     alarm_queue->alarm_reached().connect([&snap](const Appointment& appt){
         auto snap_show = [](const Appointment& a){
@@ -163,8 +163,8 @@ main(int /*argc*/, char** /*argv*/)
 
     // export them & run until we lose the busname
     auto loop = g_main_loop_new(nullptr, false);
-    Exporter exporter;
-    exporter.name_lost.connect([loop](){
+    Exporter exporter(state->settings);
+    exporter.name_lost().connect([loop](){
         g_message("%s exiting; failed/lost bus ownership", GETTEXT_PACKAGE);
         g_main_loop_quit(loop);
     });
