@@ -22,6 +22,8 @@
 
 #include <notifications/dbus-shared.h> // BUS_POWERD_NAME
 
+#include <gio/gio.h>
+
 #include <memory> // std::shared_ptr
 
 namespace unity {
@@ -195,7 +197,7 @@ private:
         }
         else
         {
-            const char* s = NULL;
+            const char* s = nullptr;
             g_variant_get(ret, "(&s)", &s);
             g_debug("%s %s::requestWakeup() sent cookie %s",
                     G_STRLOC, BUS_POWERD_NAME, s);
