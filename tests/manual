@@ -38,6 +38,36 @@ Test-case indicator-datetime/new-alarm-wakeup
 		<dd>If the device supports haptic feedback, confirm the alarm vibrates.</dd>
 </dl>
 
+Test-case indicator-datetime/disabled-alarms
+<dl>
+	<dt>Create and save an upcoming alarm in ubuntu-clock-app</dt>
+		<dd>Confirm that the alarm icon appears next to the current time in unity's indicator display</dd>
+	<dt>Disable the alarm in ubuntu-clock-app</dt>
+		<dd>When all alarms are disabled or removed, the alarm icon should disappear.</dd>
+	<dt>Re-enable the alarm in ubuntu-clock-app</dt>
+		<dd>When the alarm is enabled, the alarm icon should reappear.</dd>
+</dl>
+
+Test-case indicator-datetime/disable-one-time-alarms-after-notification
+<dl>
+	<dt>Create and save an upcoming nonrepeating alarm in ubuntu-clock-app</dt>
+		<dd>Confirm that the alarm icon appears next to the current time in unity's indicator display</dd>
+	<dt>Wait until the alarm time is reached</dt>
+		<dd>Confirm that the alarm notification is shown</dd>
+		<dd>Confirm that the alarm's sound is played while the alarm notification is present</dd>
+		<dd>Confirm that the one-time alarm is disabled after the notification is shown. NOTE: due to a refresh bug in clock-app you may need to refresh its alarms page (by swapping back to the main page, then the alarm page again, this is tracked in #1362341) in order to see the alarm change from enabled to disabled.</dd>
+</dl>
+
+Test-case indicator-datetime/calendar-event-notification
+<dl>
+	<dt>In the calendar app, create and save a new upcoming calendar event that will occur in the next few minutes.</dt>
+		<dd>The datetime indicator's event list should update itself to show this new event.</dd>
+		<dd>Calendar events do not get the alarm icon, so no alarm icon should be shown in the header unless there is also an upcoming alarm set.</dd>
+	<dt>Wait for the event's time to be reached</dt>
+		<dd>The datetime indicator should pop up a non-interactive notification that plays a nonlooping sound.</dd>
+		<dd>The notification should disappear after a moment without requiring user intervention.</dd>
+</dl>
+
 Test-case indicator-datetime/alarm-timezone
 <dl>
 	<dt>In ubuntu-system-settings, change your timezone to a zone you're not in</dt>
