@@ -1,8 +1,15 @@
+indicator-datetime (15.10+17.10.20170606-0ubuntu1) artful; urgency=medium
+
+  [ Dimitri John Ledkov ]
+  * Drop language-pack-touch-en build dependency.
+
+ -- Jeremy Bicha <jbicha@ubuntu.com>  Tue, 06 Jun 2017 01:05:07 +0000
+
 indicator-datetime (15.10+17.04.20170322-0ubuntu2) zesty; urgency=medium
 
   * No-change rebuild (LP: #1681870).
 
- -- Łukasz 'sil2100' Zemczak <lukasz.zemczak@ubuntu.com>  Tue, 11 Apr 2017 17:32:50 +0100
+ -- Åukasz 'sil2100' Zemczak <lukasz.zemczak@ubuntu.com>  Tue, 11 Apr 2017 17:32:50 +0100
 
 indicator-datetime (15.10+17.04.20170322-0ubuntu1) zesty; urgency=medium
 
