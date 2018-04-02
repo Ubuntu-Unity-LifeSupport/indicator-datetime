@@ -47,6 +47,7 @@ Homepage: https://launchpad.net/indicator-datetime
 # and sync up the code again.
 Vcs-Bzr: https://code.launchpad.net/~indicator-applet-developers/indicator-datetime/trunk.16.10
 Vcs-Browser: https://bazaar.launchpad.net/~indicator-applet-developers/indicator-datetime/trunk.16.10/files
+X-Ubuntu-Use-Langpack: yes
 
 Package: indicator-datetime
 Architecture: any
