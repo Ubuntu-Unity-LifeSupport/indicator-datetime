@@ -1,3 +1,9 @@
+indicator-datetime (15.10+19.10.20190507-0ubuntu1) eoan; urgency=medium
+
+  * Add support for MATE Desktop.
+
+ -- Martin Wimpress <martin.wimpress@ubuntu.com>  Tue, 07 May 2019 11:35:36 +0100
+
 indicator-datetime (15.10+19.04.20190207-0ubuntu1) disco; urgency=medium
 
   * Rebuild against latest evolution-data-server

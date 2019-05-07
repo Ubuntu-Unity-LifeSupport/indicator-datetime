@@ -40,6 +40,7 @@ public:
         OTHER = 0,
         UNITY7,
         UNITY8,
+        MATE,
     };
 
     explicit LiveActions(const std::shared_ptr<State>& state_in);

@@ -82,6 +82,9 @@ LiveActions::Desktop LiveActions::get_desktop()
                 if (!g_strcmp0 (desktop_names[i], "Unity")) {
                     result = LiveActions::UNITY7;
                     break;
+                } else if (!g_strcmp0 (desktop_names[i], "MATE")) {
+                    result = LiveActions::MATE;
+                    break;
                 }
             }
             g_strfreev (desktop_names);
@@ -143,6 +146,9 @@ void LiveActions::open_settings_app()
         break;
     case LiveActions::UNITY7:
         execute_command("unity-control-center datetime");
+        break;
+    case LiveActions::MATE:
+        execute_command("time-admin");
         break;
     default:
         execute_command("gnome-control-center datetime");
