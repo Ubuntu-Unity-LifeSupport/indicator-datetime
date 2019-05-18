@@ -58,7 +58,6 @@ Depends: ${shlibs:Depends},
          systemd,
 Recommends: indicator-applet | indicator-renderer,
             evolution-data-server,
-            geoclue-ubuntu-geoip | geoclue-provider,
             unity-control-center (>= 14.04.3) | gnome-control-center | gnome-system-tools,
             ubuntu-touch-sounds,
 Description: Simple clock

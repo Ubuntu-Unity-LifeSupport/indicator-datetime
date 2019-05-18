@@ -1,3 +1,14 @@
+indicator-datetime (15.10+19.10.20190507-0ubuntu2) eoan; urgency=medium
+
+  * debian/control: 
+    - stop recommending geoclue-ubuntu-geoip, it is deprecated and depend
+      on an old geoclue version which is being removed from the archive.
+      Without it the currently-in-timezone is not going to be listed
+      but that's not an essential feature, it can come back when the code
+      is ported to the newer api.
+
+ -- Sebastien Bacher <seb128@ubuntu.com>  Sat, 18 May 2019 08:30:53 +0200
+
 indicator-datetime (15.10+19.10.20190507-0ubuntu1) eoan; urgency=medium
 
   * Add support for MATE Desktop.
