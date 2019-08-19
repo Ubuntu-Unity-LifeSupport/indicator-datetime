@@ -22,7 +22,7 @@ build dependencies for indicator-datetime-service
  * gio-unix-2.0 >= 2.36
  * geoclue >= 0.12
  * libical >= 0.48
- * libecal-1.2 >= 3.5
+ * libecal-2.0
  * libedataserver-1.2 >= 3.5
  * libnotify >= 0.7.6
  * url-dispatcher-1 >= 1

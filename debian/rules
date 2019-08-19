@@ -7,5 +7,3 @@ LDFLAGS += -Wl,-z,defs -Wl,--as-needed
 
 override_dh_install:
 	dh_install --fail-missing
-
-

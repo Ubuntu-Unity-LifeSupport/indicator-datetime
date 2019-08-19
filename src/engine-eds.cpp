@@ -96,14 +96,14 @@ public:
         /**
         ***  init the default timezone
         **/
-        icaltimezone * default_timezone = nullptr;
+        ICalTimezone * default_timezone = nullptr;
         const auto tz = timezone.timezone.get().c_str();
         auto gtz = timezone_from_name(tz, nullptr, nullptr, &default_timezone);
         if (gtz == nullptr) {
             gtz = g_time_zone_new_local();
         }
 
-        g_debug("default_timezone is %s", default_timezone ? icaltimezone_get_display_name(default_timezone) : "null");
+        g_debug("default_timezone is %s", default_timezone ? i_cal_timezone_get_display_name(default_timezone) : "null");
 
         /**
         ***  walk through the sources to build the appointment list
@@ -442,7 +442,7 @@ private:
         {
             auto self = static_cast<Impl*>(gself);
             self->ensure_canonical_alarms_have_triggers(client, components);
-            e_cal_client_free_ecalcomp_slist(components);
+            e_client_util_free_object_slist (components);
         }
         else if (error != nullptr)
         {
@@ -451,6 +451,28 @@ private:
 
             g_error_free(error);
         }
+    }
+
+    static ECalComponentAlarm * ensure_alarm_has_trigger(ECalComponentAlarm *alarm)
+    {
+        ECalComponentAlarm * ret = nullptr;
+
+        auto trigger = e_cal_component_alarm_get_trigger(alarm);
+
+        if (trigger == nullptr ||
+            (e_cal_component_alarm_trigger_get_kind (trigger) == E_CAL_COMPONENT_ALARM_TRIGGER_NONE)) {
+            auto copy = e_cal_component_alarm_copy (alarm);
+            auto null_duration = i_cal_duration_new_null_duration();
+            trigger = e_cal_component_alarm_trigger_new_relative(E_CAL_COMPONENT_ALARM_TRIGGER_RELATIVE_START,
+                                                                 null_duration);
+            e_cal_component_alarm_trigger_set_duration(trigger, null_duration);
+            e_cal_component_alarm_set_trigger(copy, trigger);
+            ret = copy;
+            e_cal_component_alarm_trigger_free(trigger);
+            g_clear_object(&null_duration);
+        }
+
+        return ret;
     }
 
     void ensure_canonical_alarms_have_triggers(ECalClient * client,
@@ -473,20 +495,16 @@ private:
                 if (alarm == nullptr)
                     continue;
 
-                // if the alarm has no trigger, add one.
-                ECalComponentAlarmTrigger trigger;
-                e_cal_component_alarm_get_trigger(alarm, &trigger);
-                if (trigger.type == E_CAL_COMPONENT_ALARM_TRIGGER_NONE)
+                auto new_alarm = ensure_alarm_has_trigger (alarm);
+                if (new_alarm != nullptr)
                 {
-                    trigger.type = E_CAL_COMPONENT_ALARM_TRIGGER_RELATIVE_START;
-                    trigger.u.rel_duration = icaldurationtype_from_int(0);
-                    e_cal_component_alarm_set_trigger (alarm, trigger);
+                    e_cal_component_remove_alarm (component, auid);
+                    e_cal_component_add_alarm (component, new_alarm);
                     changed = true;
+                    g_clear_pointer (&new_alarm, e_cal_component_alarm_free);
                 }
-
-                g_clear_pointer(&alarm, e_cal_component_alarm_free);
             }
-            g_clear_pointer(&auids, cal_obj_uid_list_free);
+            g_slist_free_full (auids, g_free);
 
             if (changed)
             {
@@ -500,6 +518,7 @@ private:
             e_cal_client_modify_objects(client,
                                         modify_slist,
                                         E_CAL_OBJ_MOD_ALL,
+                                        E_CAL_OPERATION_FLAG_NONE,
                                         m_cancellable.get(),
                                         ensure_canonical_alarms_have_triggers_async_cb,
                                         this);
@@ -538,7 +557,7 @@ private:
     {
         Impl* p;
         appointment_func func;
-        icaltimezone* default_timezone; // pointer owned by libical
+        ICalTimezone* default_timezone; // pointer owned by libical
         GTimeZone* gtz;
         std::vector<Appointment> appointments;
         const DateTime begin;
@@ -546,7 +565,7 @@ private:
 
         Task(Impl* p_in,
              appointment_func func_in,
-             icaltimezone* tz_in,
+             ICalTimezone* tz_in,
              GTimeZone* gtz_in,
              const DateTime& begin_in,
              const DateTime& end_in):
@@ -596,14 +615,13 @@ private:
     {
         std::string ret;
 
-        ECalComponentAlarmAction action;
-        e_cal_component_alarm_get_action(alarm, &action);
+        auto action = e_cal_component_alarm_get_action(alarm);
         if (action == E_CAL_COMPONENT_ALARM_DISPLAY)
         {
-            ECalComponentText text {};
-            e_cal_component_alarm_get_description(alarm, &text);
-            if (text.value)
-                ret = text.value;
+            auto text = e_cal_component_alarm_get_description(alarm);
+            auto value = e_cal_component_text_get_value(text);
+            if (value != nullptr)
+                ret = value;
         }
 
         return ret;
@@ -613,22 +631,23 @@ private:
     {
         std::string ret;
 
-        ECalComponentAlarmAction action;
-        e_cal_component_alarm_get_action(alarm, &action);
+        auto action = e_cal_component_alarm_get_action(alarm);
         if (action == E_CAL_COMPONENT_ALARM_AUDIO)
         {
-            icalattach* attach = nullptr;
-            e_cal_component_alarm_get_attach(alarm, &attach);
+            ICalAttach *attach = nullptr;
+            auto attachments = e_cal_component_alarm_get_attachments(alarm);
+
+            if (attachments != nullptr && attachments->next != nullptr)
+                attach = I_CAL_ATTACH (attachments->data);
+
             if (attach != nullptr)
             {
-                if (icalattach_get_is_url (attach))
+                if (i_cal_attach_get_is_url (attach))
                 {
-                    const char* url = icalattach_get_url(attach);
+                    const char* url = i_cal_attach_get_url(attach);
                     if (url != nullptr)
                         ret = url;
                 }
-
-                icalattach_unref(attach);
             }
             if (ret.empty())
                 ret = default_sound;
@@ -638,21 +657,38 @@ private:
     }
 
     static gboolean
-    on_event_generated(ECalComponent *comp,
-                       time_t,
-                       time_t,
-                       gpointer gsubtask)
+    on_event_generated(ICalComponent *comp,
+                       ICalTime *start,
+                       ICalTime *end,
+                       gpointer gsubtask,
+                       GCancellable *cancellable,
+                       GError **error)
     {
         auto subtask = static_cast<ClientSubtask*>(gsubtask);
-        const gchar *uid = nullptr;
-        e_cal_component_get_uid (comp, &uid);
-        g_object_ref(comp);
+        const auto uid = i_cal_component_get_uid (comp);
+        auto ecomp = e_cal_component_new_from_icalcomponent (i_cal_component_clone (comp));
 
-        if (e_cal_component_is_instance(comp) && (uid != nullptr)) {
+        auto auids = e_cal_component_get_alarm_uids(ecomp);
+        for(auto l=auids; l!=nullptr; l=l->next)
+        {
+            auto auid = static_cast<const char*>(l->data);
+            auto alarm = e_cal_component_get_alarm(ecomp, auid);
+            if (alarm == nullptr)
+                continue;
+
+            auto new_alarm = ensure_alarm_has_trigger (alarm);
+            if (new_alarm != nullptr) {
+                e_cal_component_remove_alarm (ecomp, auid);
+                e_cal_component_add_alarm (ecomp, new_alarm);
+                g_clear_pointer (&new_alarm, e_cal_component_alarm_free);
+            }
+        }
+
+        if (e_cal_component_is_instance(ecomp) && (uid != nullptr)) {
             subtask->parent_components.insert(std::string(uid));
-            subtask->instance_components = g_list_append(subtask->instance_components, comp);
+            subtask->instance_components = g_list_append(subtask->instance_components, ecomp);
         } else {
-            subtask->components = g_list_append(subtask->components, comp);
+            subtask->components = g_list_append(subtask->components, ecomp);
         }
         return TRUE;
     }
@@ -674,11 +710,11 @@ private:
                     c->data = g_object_ref(instance);
                     found = true;
                 }
-                e_cal_component_free_id(component_id);
+                e_cal_component_id_free(component_id);
                 if (found)
                     break;
             }
-            e_cal_component_free_id (instance_id);
+            e_cal_component_id_free(instance_id);
         }
     }
 
@@ -700,7 +736,7 @@ private:
                 g_error_free(error);
             } else {
                 merge_detached_instances(subtask, comps);
-                e_cal_client_free_ecalcomp_slist(comps);
+                e_client_util_free_object_slist(comps);
             }
         }
 
@@ -729,14 +765,14 @@ private:
     static gint
     sort_events_by_start_date(ECalComponent *eventA, ECalComponent *eventB)
     {
-        ECalComponentDateTime start_date_a;
-        ECalComponentDateTime start_date_b;
+        auto start_date_a = e_cal_component_get_dtstart(eventA);
+        auto start_date_b = e_cal_component_get_dtstart(eventB);
 
-        e_cal_component_get_dtstart(eventA, &start_date_a);
-        e_cal_component_get_dtstart(eventB, &start_date_b);
+        auto icaltime_a = e_cal_component_datetime_get_value(start_date_a);
+        auto icaltime_b = e_cal_component_datetime_get_value(start_date_b);
 
-        auto time_a = icaltime_as_timet(*start_date_a.value);
-        auto time_b = icaltime_as_timet(*start_date_b.value);
+        auto time_a = i_cal_time_as_timet(icaltime_a);
+        auto time_b = i_cal_time_as_timet(icaltime_b);
         if (time_a == time_b)
             return 0;
         if (time_a < time_b)
@@ -748,8 +784,7 @@ private:
     is_alarm_interesting(ECalComponentAlarm *alarm)
     {
         if (alarm) {
-            ECalComponentAlarmAction action;
-            e_cal_component_alarm_get_action(alarm, &action);
+            auto action = e_cal_component_alarm_get_action(alarm);
             if ((action == E_CAL_COMPONENT_ALARM_AUDIO) ||
                 (action == E_CAL_COMPONENT_ALARM_DISPLAY)) {
                 return true;
@@ -778,7 +813,7 @@ private:
             }
         }
 
-        cal_obj_uid_list_free(uids);
+        g_slist_free_full(uids, g_free);
         return valid;
     }
 
@@ -803,7 +838,7 @@ private:
             subtask->task->end.to_unix(),
             const_cast<ECalComponentAlarmAction*>(omit.data()),
             &comp_alarms,
-            e_cal_client_resolve_tzid_cb,
+            e_cal_client_tzlookup_cb,
             subtask->client,
             nullptr);
 
@@ -814,7 +849,7 @@ private:
             subtask->task->end.to_unix(),
             const_cast<ECalComponentAlarmAction*>(omit.data()),
             &comp_alarms,
-            e_cal_client_resolve_tzid_cb,
+            e_cal_client_tzlookup_cb,
             subtask->client,
             subtask->task->default_timezone);
 
@@ -831,7 +866,7 @@ private:
                 add_event_to_subtask(component, subtask, subtask->task->gtz);
         }
         g_list_free_full(subtask->components, g_object_unref);
-        e_cal_free_alarms(comp_alarms);
+        g_slist_free_full(comp_alarms, e_cal_component_alarms_free);
         delete subtask;
     }
 
@@ -839,15 +874,15 @@ private:
     timezone_from_name (const char * tzid,
                         ECalClient * client,
                         GCancellable * cancellable,
-                        icaltimezone **itimezone)
+                        ICalTimezone **itimezone)
     {
         if (tzid == nullptr)
             return nullptr;
 
-        auto itz = icaltimezone_get_builtin_timezone_from_tzid(tzid); // usually works
+        auto itz = i_cal_timezone_get_builtin_timezone_from_tzid(tzid); // usually works
 
         if (itz == nullptr) // fallback
-            itz = icaltimezone_get_builtin_timezone(tzid);
+            itz = i_cal_timezone_get_builtin_timezone(tzid);
 
         if (client && (itz == nullptr)) // ok we have a strange tzid... ask EDS to look it up in VTIMEZONES
             e_cal_client_get_timezone_sync(client, tzid, &itz, cancellable, nullptr);
@@ -858,10 +893,10 @@ private:
 
         if (itz != nullptr)
         {
-            identifier = icaltimezone_get_display_name(itz);
+            identifier = i_cal_timezone_get_display_name(itz);
 
             if (identifier == nullptr)
-                identifier = icaltimezone_get_location(itz);
+                identifier = i_cal_timezone_get_location(itz);
         }
 
         // handle the TZID /freeassociation.sourceforge.net/Tzfile/[Location] case
@@ -889,23 +924,31 @@ private:
     static DateTime
     datetime_from_component_date_time(ECalClient                     * client,
                                       std::shared_ptr<GCancellable>  & cancellable,
-                                      const ECalComponentDateTime    & in,
+                                      const ECalComponentDateTime    * in,
                                       GTimeZone                      * default_timezone)
     {
         DateTime out;
-        g_return_val_if_fail(in.value != nullptr, out);
 
-        GTimeZone * gtz = timezone_from_name(in.tzid, client, cancellable.get(), nullptr);
+        if (in == nullptr)
+            return out;
+
+        auto value = e_cal_component_datetime_get_value(in);
+
+        if (value == nullptr)
+            return out;
+
+        auto tz = i_cal_time_get_timezone (value);
+        GTimeZone * gtz = timezone_from_name(i_cal_timezone_get_tzid (tz), client, cancellable.get(), nullptr);
         if (gtz == nullptr)
             gtz = g_time_zone_ref(default_timezone);
 
         out = DateTime(gtz,
-                       in.value->year,
-                       in.value->month,
-                       in.value->day,
-                       in.value->hour,
-                       in.value->minute,
-                       in.value->second);
+                       i_cal_time_get_year(value),
+                       i_cal_time_get_month(value),
+                       i_cal_time_get_day(value),
+                       i_cal_time_get_hour(value),
+                       i_cal_time_get_minute(value),
+                       i_cal_time_get_second(value));
         g_time_zone_unref(gtz);
         return out;
     }
@@ -920,42 +963,40 @@ private:
             return false;
 
         // we're not interested in completed or cancelled components
-        auto status = ICAL_STATUS_NONE;
-        e_cal_component_get_status(component, &status);
-        if ((status == ICAL_STATUS_COMPLETED) ||
-                (status == ICAL_STATUS_CANCELLED))
+        auto status = e_cal_component_get_status(component);
+        if ((status == I_CAL_STATUS_COMPLETED) ||
+                (status == I_CAL_STATUS_CANCELLED))
             return false;
 
         // we don't want disabled alarms
         bool disabled = false;
-        GSList * categ_list = nullptr;
-        e_cal_component_get_categories_list (component, &categ_list);
+        GSList * categ_list = e_cal_component_get_categories_list (component);
         for (GSList * l=categ_list; l!=nullptr; l=l->next) {
             auto tag = static_cast<const char*>(l->data);
             if (!g_strcmp0(tag, TAG_DISABLED))
                 disabled = true;
         }
-        e_cal_component_free_categories_list(categ_list);
+        g_slist_free (categ_list);
 
         if (!disabled) {
             // we don't want not attending alarms
             // check if the user is part of attendee list if we found it check the status
-            GSList *attendeeList = nullptr;
-            e_cal_component_get_attendee_list(component, &attendeeList);
+            auto attendeeList = e_cal_component_get_attendees(component);
 
             for (GSList *attendeeIter=attendeeList; attendeeIter != nullptr; attendeeIter = attendeeIter->next) {
                 ECalComponentAttendee *attendee = static_cast<ECalComponentAttendee *>(attendeeIter->data);
-                if (attendee->value) {
-                    if (strncmp(attendee->value, "mailto:", 7) == 0) {
-                        if (m_myself->isMyEmail(attendee->value+7)) {
-                            disabled = (attendee->status == ICAL_PARTSTAT_DECLINED);
+                auto value = e_cal_component_attendee_get_value(attendee);
+                if (value != nullptr) {
+                    if (strncmp(value, "mailto:", 7) == 0) {
+                        if (m_myself->isMyEmail(value+7)) {
+                            disabled = (e_cal_component_attendee_get_partstat(attendee) == I_CAL_PARTSTAT_DECLINED);
                             break;
                         }
                     }
                 }
             }
-            if (attendeeList)
-                e_cal_component_free_attendee_list(attendeeList);
+            if (attendeeList != nullptr)
+                g_slist_free(attendeeList);
         }
 
         if (disabled)
@@ -973,8 +1014,7 @@ private:
         Appointment baseline;
 
         // get appointment.uid
-        const gchar* uid = nullptr;
-        e_cal_component_get_uid(component, &uid);
+        const auto uid = e_cal_component_get_uid(component);
         if (uid != nullptr)
             baseline.uid = uid;
 
@@ -987,52 +1027,56 @@ private:
         }
 
         // get appointment.summary
-        ECalComponentText text {};
-        e_cal_component_get_summary(component, &text);
-        if (text.value)
-            baseline.summary = text.value;
+        auto text = e_cal_component_get_summary(component);
+        auto value = e_cal_component_text_get_value(text);
+
+        if (value != nullptr)
+            baseline.summary = value;
 
         // get appointment.begin
-        ECalComponentDateTime eccdt_tmp {};
-        e_cal_component_get_dtstart(component, &eccdt_tmp);
+        auto eccdt_tmp = e_cal_component_get_dtstart(component);
         baseline.begin = datetime_from_component_date_time(client, cancellable, eccdt_tmp, gtz);
-        e_cal_component_free_datetime(&eccdt_tmp);
+        e_cal_component_datetime_free(eccdt_tmp);
 
         // get appointment.end
-        e_cal_component_get_dtend(component, &eccdt_tmp);
-        baseline.end = eccdt_tmp.value != nullptr
-                                  ? datetime_from_component_date_time(client, cancellable, eccdt_tmp, gtz)
-                                  : baseline.begin;
-        e_cal_component_free_datetime(&eccdt_tmp);
+        eccdt_tmp = e_cal_component_get_dtend(component);
+        if (eccdt_tmp != nullptr) {
+            auto dt_value = e_cal_component_datetime_get_value(eccdt_tmp);
+            baseline.end = dt_value != nullptr
+                                      ? datetime_from_component_date_time(client, cancellable, eccdt_tmp, gtz)
+                                      : baseline.begin;
+        } else {
+            baseline.end = baseline.begin;
+        }
+        g_clear_pointer (&eccdt_tmp, e_cal_component_datetime_free);
 
         // get appointment.activation_url from x-props
         auto icc = e_cal_component_get_icalcomponent(component); // icc owned by component
-        auto icalprop = icalcomponent_get_first_property(icc, ICAL_X_PROPERTY);
+        auto icalprop = i_cal_component_get_first_property(icc, I_CAL_X_PROPERTY);
         while (icalprop != nullptr) {
-            const char * x_name = icalproperty_get_x_name(icalprop);
+            const char * x_name = i_cal_property_get_x_name(icalprop);
             if ((x_name != nullptr) && !g_ascii_strcasecmp(x_name, X_PROP_ACTIVATION_URL)) {
-                const char * url = icalproperty_get_value_as_string(icalprop);
+                const char * url = i_cal_property_get_value_as_string(icalprop);
                 if ((url != nullptr) && baseline.activation_url.empty())
                     baseline.activation_url = url;
             }
-            icalprop = icalcomponent_get_next_property(icc, ICAL_X_PROPERTY);
+            icalprop = i_cal_component_get_next_property(icc, I_CAL_X_PROPERTY);
         }
 
         // get appointment.type
         baseline.type = Appointment::EVENT;
-        GSList * categ_list = nullptr;
-        e_cal_component_get_categories_list (component, &categ_list);
+        auto categ_list = e_cal_component_get_categories_list (component);
         for (GSList * l=categ_list; l!=nullptr; l=l->next) {
             auto tag = static_cast<const char*>(l->data);
             if (!g_strcmp0(tag, TAG_ALARM))
                 baseline.type = Appointment::UBUNTU_ALARM;
         }
-        e_cal_component_free_categories_list(categ_list);
+        g_slist_free_full(categ_list, g_free);
 
         g_debug("%s got appointment from %s to %s: %s", G_STRLOC,
                 baseline.begin.format("%F %T %z").c_str(),
                 baseline.end.format("%F %T %z").c_str(),
-                icalcomponent_as_ical_string(icc) /* string owned by ical */);
+                i_cal_component_as_ical_string(icc) /* string owned by ical */);
 
         return baseline;
     }
@@ -1042,7 +1086,7 @@ private:
                           ClientSubtask       * subtask,
                           GTimeZone           * gtz)
     {
-        auto& component = comp_alarms->comp;
+        auto component = e_cal_component_alarms_get_component(comp_alarms);
 
         if (!subtask->task->p->is_component_interesting(component))
             return;
@@ -1068,18 +1112,18 @@ private:
         ***  will specify a sound to be played.
          */
         std::map<std::pair<DateTime,DateTime>,std::map<DateTime,Alarm>> alarms;
-        for (auto l=comp_alarms->alarms; l!=nullptr; l=l->next)
+        for (auto l=e_cal_component_alarms_get_instances(comp_alarms); l!=nullptr; l=l->next)
         {
             auto ai = static_cast<ECalComponentAlarmInstance*>(l->data);
-            auto a = e_cal_component_get_alarm(component, ai->auid);
+            auto a = e_cal_component_get_alarm(component, e_cal_component_alarm_instance_get_uid(ai));
 
             if (!is_alarm_interesting(a)) {
                 continue;
             }
 
-            auto instance_time = std::make_pair(DateTime{gtz, ai->occur_start},
-                                                DateTime{gtz, ai->occur_end});
-            auto trigger_time = DateTime{gtz, ai->trigger};
+            auto instance_time = std::make_pair(DateTime{gtz, e_cal_component_alarm_instance_get_occur_start(ai)},
+                                                DateTime{gtz, e_cal_component_alarm_instance_get_occur_end(ai)});
+            auto trigger_time = DateTime{gtz, e_cal_component_alarm_instance_get_time(ai)};
             auto& alarm = alarms[instance_time][trigger_time];
             if (alarm.text.empty())
                 alarm.text = get_alarm_text(a);
@@ -1133,17 +1177,17 @@ private:
                                             GAsyncResult * result,
                                             gpointer       gself)
     {
-        icalcomponent * icc = nullptr;
+        ICalComponent * icc = nullptr;
         if (e_cal_client_get_object_finish (E_CAL_CLIENT(client), result, &icc, nullptr))
         {
-            auto rrule_property = icalcomponent_get_first_property (icc, ICAL_RRULE_PROPERTY); // transfer none
-            auto rdate_property = icalcomponent_get_first_property (icc, ICAL_RDATE_PROPERTY); // transfer none
+            auto rrule_property = i_cal_component_get_first_property (icc, I_CAL_RRULE_PROPERTY); // transfer none
+            auto rdate_property = i_cal_component_get_first_property (icc, I_CAL_RDATE_PROPERTY); // transfer none
             const bool is_nonrepeating = (rrule_property == nullptr) && (rdate_property == nullptr);
 
             if (is_nonrepeating)
             {
                 g_debug("'%s' appears to be a one-time alarm... adding 'disabled' tag.",
-                        icalcomponent_as_ical_string(icc));
+                        i_cal_component_as_ical_string(icc));
 
                 auto ecc = e_cal_component_new_from_icalcomponent (icc); // takes ownership of icc
                 icc = nullptr;
@@ -1151,16 +1195,16 @@ private:
                 if (ecc != nullptr)
                 {
                     // add TAG_DISABLED to the list of categories
-                    GSList * old_categories = nullptr;
-                    e_cal_component_get_categories_list(ecc, &old_categories);
+                    auto old_categories = e_cal_component_get_categories_list(ecc);
                     auto new_categories = g_slist_copy(old_categories);
                     new_categories = g_slist_append(new_categories, const_cast<char*>(TAG_DISABLED));
                     e_cal_component_set_categories_list(ecc, new_categories);
                     g_slist_free(new_categories);
-                    e_cal_component_free_categories_list(old_categories);
+                    g_slist_free_full (old_categories, g_free);
                     e_cal_client_modify_object(E_CAL_CLIENT(client),
                                                e_cal_component_get_icalcomponent(ecc),
                                                E_CAL_OBJ_MOD_THIS,
+                                               E_CAL_OPERATION_FLAG_NONE,
                                                static_cast<Impl*>(gself)->m_cancellable.get(),
                                                on_disable_done,
                                                nullptr);

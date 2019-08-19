@@ -1,3 +1,16 @@
+indicator-datetime (15.10+19.10.20190819.1-0ubuntu1) eoan; urgency=medium
+
+  * engine-eds: Stop accidentally freeing an alarm trigger.
+
+ -- Iain Lane <iain.lane@canonical.com>  Mon, 19 Aug 2019 15:49:15 +0100
+
+indicator-datetime (15.10+19.10.20190819-0ubuntu1) eoan; urgency=medium
+
+  * engine-eds: Port to libecal-2.0. The API changed quite a lot and
+    libical-glib is now exposed directly.
+
+ -- Iain Lane <iain.lane@canonical.com>  Mon, 19 Aug 2019 12:53:21 +0100
+
 indicator-datetime (15.10+19.10.20190507-0ubuntu2) eoan; urgency=medium
 
   * debian/control: 
