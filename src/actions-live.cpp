@@ -148,7 +148,7 @@ void LiveActions::open_settings_app()
         execute_command("unity-control-center datetime");
         break;
     case LiveActions::MATE:
-        execute_command("time-admin");
+        execute_command("mate-time-admin");
         break;
     default:
         execute_command("gnome-control-center datetime");

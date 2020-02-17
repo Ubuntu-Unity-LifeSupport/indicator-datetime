@@ -1,3 +1,9 @@
+indicator-datetime (15.10+20.04.20200217-0ubuntu1) focal; urgency=medium
+
+  * Add support for MATE Time Admin.
+
+ -- Martin Wimpress <martin.wimpress@ubuntu.com>  Mon, 17 Feb 2020 15:37:23 +0100
+
 indicator-datetime (15.10+19.10.20190819.1-0ubuntu1) eoan; urgency=medium
 
   * engine-eds: Stop accidentally freeing an alarm trigger.
