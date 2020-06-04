@@ -39,7 +39,6 @@ protected:
     LiveActions::Desktop m_desktop;
 
     LiveActions::Desktop get_desktop() override { return m_desktop; }
-    void dispatch_url(const std::string& url) override { last_url = url; }
     void execute_command(const std::string& cmd) override { last_cmd = cmd; }
 };
 
@@ -153,63 +152,6 @@ TEST_F(TestLiveActionsFixture, DesktopOpenSettingsApp)
     m_actions->open_settings_app();
     const std::string expected_substr = "control-center";
     EXPECT_NE(m_live_actions->last_cmd.find(expected_substr), std::string::npos);
-}
-
-/***
-****
-***/
-
-namespace
-{
-    const std::string clock_app_url = "appid://ubuntu-clock-app/ubuntu-clock-app/current-user-version";
-}
-
-TEST_F(TestLiveActionsFixture, PhoneOpenAlarmApp)
-{
-    m_live_actions->set_desktop(LiveActions::UNITY8);
-
-    m_actions->open_alarm_app();
-    EXPECT_EQ(clock_app_url, m_live_actions->last_url);
-}
-
-TEST_F(TestLiveActionsFixture, PhoneOpenAppointment)
-{
-    m_live_actions->set_desktop(LiveActions::UNITY8);
-
-    Appointment a;
-
-    a.uid = "event-uid";
-    a.source_uid = "source-uid";
-    a.begin = DateTime::NowLocal();
-    a.type = Appointment::EVENT;
-    auto ocurrenceDate = DateTime::Local(2014, 1, 1, 0, 0, 0);
-    m_actions->open_appointment(a, ocurrenceDate);
-    const std::string appointment_app_url =  ocurrenceDate.to_timezone("UTC").format("calendar://startdate=%Y-%m-%dT%H:%M:%S+00:00");
-    EXPECT_EQ(appointment_app_url, m_live_actions->last_url);
-
-    a.type = Appointment::UBUNTU_ALARM;
-    m_actions->open_appointment(a, a.begin);
-    EXPECT_EQ(clock_app_url, m_live_actions->last_url);
-}
-
-TEST_F(TestLiveActionsFixture, PhoneOpenCalendarApp)
-{
-    m_live_actions->set_desktop(LiveActions::UNITY8);
-
-    auto now = DateTime::NowLocal();
-    m_actions->open_calendar_app(now);
-    const std::string expected =  now.to_timezone("UTC").format("calendar://startdate=%Y-%m-%dT%H:%M:%S+00:00");
-    EXPECT_EQ(expected, m_live_actions->last_url);
-}
-
-
-TEST_F(TestLiveActionsFixture, PhoneOpenSettingsApp)
-{
-    m_live_actions->set_desktop(LiveActions::UNITY8);
-
-    m_actions->open_settings_app();
-    const std::string expected = "settings:///system/time-date";
-    EXPECT_EQ(expected, m_live_actions->last_url);
 }
 
 /***

@@ -1,3 +1,13 @@
+indicator-datetime (15.10+20.04.20200217-0ubuntu2) groovy; urgency=medium
+
+  * Drop url-dispatcher based Unity8 support. ubuntu-app-launch &
+    url-dispatcher fail to build from source and are now holding up
+    transitions in groovy. Unity8 has been removed from the Ubuntu
+    Archive. This can be reintroduced back, if ubuntu-app-launch /
+    url-dispatcher (or equivalent) are fixed to not FTBFS with new glib.
+
+ -- Dimitri John Ledkov <xnox@ubuntu.com>  Thu, 04 Jun 2020 10:46:06 +0100
+
 indicator-datetime (15.10+20.04.20200217-0ubuntu1) focal; urgency=medium
 
   * Add support for MATE Time Admin.

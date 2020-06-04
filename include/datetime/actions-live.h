@@ -39,7 +39,6 @@ public:
     enum Desktop {
         OTHER = 0,
         UNITY7,
-        UNITY8,
         MATE,
     };
 
@@ -57,9 +56,6 @@ public:
 protected:
     virtual Desktop get_desktop();
     virtual void execute_command(const std::string& command);
-    virtual void dispatch_url(const std::string& url);
-
-    void unity8_open_appointment(const Appointment& appt, const DateTime& date);
 };
 
 } // namespace datetime

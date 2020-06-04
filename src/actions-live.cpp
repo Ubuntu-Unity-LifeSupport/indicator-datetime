@@ -20,8 +20,6 @@
 #include <datetime/dbus-shared.h>
 #include <datetime/actions-live.h>
 
-#include <url-dispatcher.h>
-
 #include <glib.h>
 
 #include <sstream>
@@ -52,12 +50,6 @@ void LiveActions::execute_command(const std::string& cmdstr)
     }
 }
 
-void LiveActions::dispatch_url(const std::string& url)
-{
-    g_debug("Dispatching url '%s'", url.c_str());
-    url_dispatch_send(url.c_str(), nullptr, nullptr);
-}
-
 /***
 ****
 ***/
@@ -71,10 +63,6 @@ LiveActions::Desktop LiveActions::get_desktop()
         return result;
     }
 
-    // check for unity8
-    if (g_getenv ("MIR_SOCKET") != nullptr) {
-        result = LiveActions::UNITY8;
-     } else {
         const gchar *xdg_current_desktop = g_getenv ("XDG_CURRENT_DESKTOP");
         if (xdg_current_desktop != NULL) {
             gchar **desktop_names = g_strsplit (xdg_current_desktop, ":", 0);
@@ -89,7 +77,7 @@ LiveActions::Desktop LiveActions::get_desktop()
             }
             g_strfreev (desktop_names);
         }
-    }
+
     cached = true;
     return result;
 }
@@ -97,9 +85,6 @@ LiveActions::Desktop LiveActions::get_desktop()
 void LiveActions::open_alarm_app()
 {
     switch(get_desktop()) {
-        case LiveActions::UNITY8:
-            dispatch_url("appid://ubuntu-clock-app/ubuntu-clock-app/current-user-version");
-            break;
         case LiveActions::UNITY7:
         default:
             execute_command("evolution -c calendar");
@@ -109,9 +94,6 @@ void LiveActions::open_alarm_app()
 void LiveActions::open_appointment(const Appointment& appt, const DateTime& date)
 {
     switch(get_desktop()) {
-        case LiveActions::UNITY8:
-            unity8_open_appointment(appt, date);
-            break;
         case LiveActions::UNITY7:
         default:
             open_calendar_app(date);
@@ -121,13 +103,6 @@ void LiveActions::open_appointment(const Appointment& appt, const DateTime& date
 void LiveActions::open_calendar_app(const DateTime& dt)
 {
     switch(get_desktop()) {
-        case LiveActions::UNITY8:
-        {
-            const auto utc = dt.to_timezone("UTC");
-            auto cmd = utc.format("calendar://startdate=%Y-%m-%dT%H:%M:%S+00:00");
-            dispatch_url(cmd);
-            break;
-        }
         case LiveActions::UNITY7:
         default:
         {
@@ -141,9 +116,6 @@ void LiveActions::open_calendar_app(const DateTime& dt)
 void LiveActions::open_settings_app()
 {
     switch(get_desktop()) {
-    case LiveActions::UNITY8:
-        dispatch_url("settings:///system/time-date");
-        break;
     case LiveActions::UNITY7:
         execute_command("unity-control-center datetime");
         break;
@@ -186,25 +158,6 @@ bool LiveActions::desktop_has_calendar_app() const
     }
 
     return have_calendar;
-}
-
-void LiveActions::unity8_open_appointment(const Appointment& appt, const DateTime& date)
-{
-    if (!appt.activation_url.empty())
-    {
-        dispatch_url(appt.activation_url);
-    }
-    else switch (appt.type)
-    {
-        case Appointment::UBUNTU_ALARM:
-            open_alarm_app();
-            break;
-
-        case Appointment::EVENT:
-        default:
-            open_calendar_app(date);
-            break;
-    }
 }
 
 /***

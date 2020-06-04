@@ -25,7 +25,6 @@ build dependencies for indicator-datetime-service
  * libecal-2.0
  * libedataserver-1.2 >= 3.5
  * libnotify >= 0.7.6
- * url-dispatcher-1 >= 1
  * json-glib-1.0 >= 0.16.2
 
 
