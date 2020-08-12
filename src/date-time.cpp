@@ -17,6 +17,7 @@
  *   Charles Kerr <charles.kerr@canonical.com>
  */
 
+#include <string>
 #include <datetime/date-time.h>
 
 namespace unity {

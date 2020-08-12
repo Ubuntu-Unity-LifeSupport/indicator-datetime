@@ -17,6 +17,7 @@
  *   Charles Kerr <charles.kerr@canonical.com>
  */
 
+#include <string>
 #include <notifications/awake.h>
 #include <notifications/dbus-shared.h>
 

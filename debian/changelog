@@ -1,3 +1,11 @@
+indicator-datetime (15.10+20.04.20200217-0ubuntu3.1) groovy; urgency=medium
+
+  * Rebuild with the new libedataserver soname
+  * src:
+    - include string where needed to fix the build with gcc10
+
+ -- Sebastien Bacher <seb128@ubuntu.com>  Wed, 12 Aug 2020 16:59:58 +0200
+
 indicator-datetime (15.10+20.04.20200217-0ubuntu2) groovy; urgency=medium
 
   * Drop url-dispatcher based Unity8 support. ubuntu-app-launch &
