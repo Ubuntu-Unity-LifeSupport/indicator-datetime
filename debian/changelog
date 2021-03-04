@@ -1,3 +1,13 @@
+indicator-datetime (15.10+21.04.20210304-0ubuntu1) hirsute; urgency=medium
+
+  * Add back a build dependency on libgtest-dev (not sure when and why it was
+    dropped)
+  * src: fix a couple of build failures on hirsute:
+    - src/engine-eds.cpp: use i_cal_component_free for ICalComponent
+    - src/exporter.cpp: drop unnecessary G_OBJECT cast
+
+ -- Olivier Tilloy <olivier.tilloy@canonical.com>  Thu, 04 Mar 2021 22:34:08 +0100
+
 indicator-datetime (15.10+20.04.20200217-0ubuntu3.1) groovy; urgency=medium
 
   * Rebuild with the new libedataserver soname
