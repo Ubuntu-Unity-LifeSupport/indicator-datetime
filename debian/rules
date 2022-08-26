@@ -2,6 +2,9 @@
 
 LDFLAGS += -Wl,-z,defs -Wl,--as-needed
 
+export CC = gcc-11
+export CXX = g++-11
+
 %:
 	dh $@ --with translations
 

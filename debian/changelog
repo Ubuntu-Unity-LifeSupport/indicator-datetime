@@ -1,3 +1,9 @@
+indicator-datetime (15.10+21.04.20210304-0ubuntu3) kinetic; urgency=medium
+
+  * Build with gcc/g++-11 to avoid build failure. See bug 1987920
+
+ -- Jeremy Bicha <jbicha@ubuntu.com>  Fri, 26 Aug 2022 16:55:32 -0400
+
 indicator-datetime (15.10+21.04.20210304-0ubuntu2) kinetic; urgency=medium
 
   * Rebuild against latest evolution-data-server
