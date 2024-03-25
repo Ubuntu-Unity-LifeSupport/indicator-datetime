@@ -73,7 +73,7 @@ TEST_F(VAlarmFixture, MissingTriggers)
     Appointment a;
     a.type = Appointment::UBUNTU_ALARM;
     a.uid = "20150617T211838Z-6217-32011-2036-1@ubuntu-phablet";
-    a.color = "#becedd";
+    a.color = "#62a0ea";
     a.summary = "One Time Alarm";
     a.begin = DateTime { gtz, 2015, 6, 18, 10, 0, 0};
     a.end = a.begin;

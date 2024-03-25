@@ -72,7 +72,7 @@ TEST_F(VAlarmFixture, MultipleAppointments)
     std::array<Appointment,1> expected_appts;
     auto appt = &expected_appts[0];
     appt->uid = "8ggc30kh89qql8vjumgtug7l14@google.com";
-    appt->color = "#becedd";
+    appt->color = "#62a0ea";
     appt->summary = "Hello";
     appt->begin = DateTime{gtz,2015,7,1,20,0,0};
     appt->end = DateTime{gtz,2015,7,1,22,0,0};

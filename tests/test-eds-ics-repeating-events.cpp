@@ -71,7 +71,7 @@ TEST_F(VAlarmFixture, MultipleAppointments)
     // what we expect to get...
     Appointment expected_appt;
     expected_appt.uid = "20150507T211449Z-4262-32011-1418-1@ubuntu-phablet";
-    expected_appt.color = "#becedd";
+    expected_appt.color = "#62a0ea";
     expected_appt.summary = "Alarm";
     std::array<Alarm,8> expected_alarms = {
         Alarm({"Alarm", "file://" ALARM_DEFAULT_SOUND, DateTime(gtz,2015,5, 8,16,40,0)}),

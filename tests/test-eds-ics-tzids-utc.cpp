@@ -72,7 +72,7 @@ TEST_F(VAlarmFixture, UTCAppointments)
     std::array<Appointment,1> expected_appts;
     auto appt = &expected_appts[0];
     appt->uid = "20160322T132738Z";
-    appt->color = "#becedd";
+    appt->color = "#62a0ea";
     appt->summary = "UTC event";
     appt->begin = DateTime{gtz,2016,3,22,15,0,0};
     appt->end = DateTime{gtz,2016,3,22,16,0,0};

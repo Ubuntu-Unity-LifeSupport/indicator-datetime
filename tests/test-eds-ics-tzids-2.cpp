@@ -72,7 +72,7 @@ TEST_F(VAlarmFixture, MultipleAppointments)
     std::array<Appointment,1> expected_appts;
     auto appt = &expected_appts[0];
     appt->uid = "109264742";
-    appt->color = "#becedd";
+    appt->color = "#62a0ea";
     appt->summary = "National Incubator Initiative for Clean Energy (NIICE) FOA: Pre-Concept Paper Informational Webinar";
     appt->begin = DateTime{gtz,2014,1,21,11,0,0};
     appt->end = DateTime{gtz,2014,1,21,13,0,0};
