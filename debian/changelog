@@ -1,3 +1,9 @@
+indicator-datetime (15.10+21.04.20210304-0ubuntu6) noble; urgency=medium
+
+  * No-change rebuild for CVE-2024-3094
+
+ -- Steve Langasek <steve.langasek@ubuntu.com>  Sun, 31 Mar 2024 08:58:39 +0000
+
 indicator-datetime (15.10+21.04.20210304-0ubuntu5) noble; urgency=medium
 
   * Fix ftbfs:
