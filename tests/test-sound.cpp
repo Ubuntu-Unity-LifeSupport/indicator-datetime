@@ -89,8 +89,17 @@ TEST_F(NotificationFixture, InteractiveDuration)
   g_variant_get_child (params, 0, "&s", &str);
   ASSERT_STREQ(APP_NAME, str);
 
-  // confirm that the icon passed to Notify was "alarm-clock"
+  // confirm that the icon passed to Notify was "calendar-app". libnotify
+  // >= 0.8 sends the icon name as the image-path hint and leaves app_icon
+  // empty; older versions sent it as app_icon.
   g_variant_get_child (params, 2, "&s", &str);
+  if (!g_strcmp0 (str, ""))
+  {
+    auto icon_hints = g_variant_get_child_value (params, 6);
+    if (!g_variant_lookup (icon_hints, "image-path", "&s", &str))
+      g_variant_lookup (icon_hints, "image_path", "&s", &str);
+    g_variant_unref (icon_hints);
+  }
   ASSERT_STREQ("calendar-app", str);
 
   // confirm that the hints passed to Notify included a timeout matching duration_minutes

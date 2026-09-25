@@ -176,9 +176,18 @@ TEST_F(NotificationFixture,Notification)
         g_variant_get_child(notify_calls[0].params, 0, "&s", &app_name);
         ASSERT_STREQ(APP_NAME, app_name);
 
-        // test that Notify was called with the type-appropriate icon
+        // test that Notify was called with the type-appropriate icon.
+        // libnotify >= 0.8 sends it as the image-path hint and leaves
+        // app_icon empty; older versions sent it as app_icon.
         const gchar* icon_name {nullptr};
         g_variant_get_child(notify_calls[0].params, 2, "&s", &icon_name);
+        if (!g_strcmp0(icon_name, ""))
+        {
+            auto icon_hints = g_variant_get_child_value(notify_calls[0].params, 6);
+            if (!g_variant_lookup(icon_hints, "image-path", "&s", &icon_name))
+                g_variant_lookup(icon_hints, "image_path", "&s", &icon_name);
+            g_variant_unref(icon_hints);
+        }
         ASSERT_STREQ(test_appt.icon_name, icon_name);
 
         // test that the Notification title has the correct prefix
