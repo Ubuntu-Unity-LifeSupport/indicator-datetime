@@ -1,3 +1,14 @@
+indicator-datetime (15.10+21.04.20210304-0ubuntu6+unity2) resolute; urgency=medium
+
+  * src/engine-eds.cpp: a task with only a due date (as Nextcloud Tasks
+    creates them) has no DTSTART, so its begin time stayed unset and
+    formatting it for a debug message aborted the service in
+    DateTime::get() (LP: #1848969, #2099742). Place such a task at its due
+    date, and leave out a component that has no time at all.
+  * tests: add test-eds-ics-tasks-without-start.
+
+ -- Ubuntu Unity Life Support <mihail.rozshko@gmail.com>  Sat, 26 Sep 2026 12:23:34 +0000
+
 indicator-datetime (15.10+21.04.20210304-0ubuntu6+unity1) resolute; urgency=medium
 
   * Build with CMake 4: require CMake 3.10 in CMakeLists.txt and

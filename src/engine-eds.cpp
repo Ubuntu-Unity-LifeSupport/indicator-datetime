@@ -1038,6 +1038,14 @@ private:
         baseline.begin = datetime_from_component_date_time(client, cancellable, eccdt_tmp, gtz);
         e_cal_component_datetime_free(eccdt_tmp);
 
+        // a task may have only a due date (Nextcloud Tasks), place it there
+        if (!baseline.begin.is_set() && e_cal_component_get_vtype(component) == E_CAL_COMPONENT_TODO)
+        {
+            eccdt_tmp = e_cal_component_get_due(component);
+            baseline.begin = datetime_from_component_date_time(client, cancellable, eccdt_tmp, gtz);
+            e_cal_component_datetime_free(eccdt_tmp);
+        }
+
         // get appointment.end
         eccdt_tmp = e_cal_component_get_dtend(component);
         if (eccdt_tmp != nullptr) {
@@ -1073,10 +1081,13 @@ private:
         }
         g_slist_free_full(categ_list, g_free);
 
-        g_debug("%s got appointment from %s to %s: %s", G_STRLOC,
-                baseline.begin.format("%F %T %z").c_str(),
-                baseline.end.format("%F %T %z").c_str(),
-                i_cal_component_as_ical_string(icc) /* string owned by ical */);
+        // a component with neither a start nor a due date has no time
+        // (LP: #1848969, #2099742)
+        if (baseline.begin.is_set())
+            g_debug("%s got appointment from %s to %s: %s", G_STRLOC,
+                    baseline.begin.format("%F %T %z").c_str(),
+                    baseline.end.format("%F %T %z").c_str(),
+                    i_cal_component_as_ical_string(icc) /* string owned by ical */);
 
         return baseline;
     }
@@ -1165,7 +1176,10 @@ private:
         {
             Appointment appointment = get_appointment(subtask->client, subtask->cancellable, component, gtz);
             appointment.color = subtask->color;
-            subtask->task->appointments.push_back(appointment);
+
+            // nothing to show without a time
+            if (appointment.begin.is_set())
+                subtask->task->appointments.push_back(appointment);
         }
     }
 
