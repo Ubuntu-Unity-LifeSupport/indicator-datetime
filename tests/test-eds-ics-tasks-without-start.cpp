@@ -35,7 +35,12 @@ using TasksFixture = GlibFixture;
 
 // A task with only a due date (as Nextcloud Tasks creates them) used to
 // abort the service in DateTime::get() (LP: #1848969, #2099742). It is
-// placed at its due date; a task without any date is left out.
+// placed at its due date. A task without any date is left out by EDS.
+// An override (RECURRENCE-ID matching a generated instance) of a recurring
+// task that has no DTSTART and no DUE is handed to the engine by
+// merge_detached_instances() with no time;
+// the engine leaves it out instead of aborting (UNITY-20260927-026), and the
+// recurrence's other instances stay.
 TEST_F(TasksFixture, TasksWithoutStart)
 {
     // start the EDS engine
@@ -79,6 +84,13 @@ TEST_F(TasksFixture, TasksWithoutStart)
     a.summary = "Task with only a due date";
     a.begin = a.end = DateTime { gtz, 2015, 6, 19, 12, 0, 0 };
     expected.push_back(a);
+
+    for (int day : {22, 24}) {
+        a.uid = "recurring-utc@example.org";
+        a.summary = "Recurring task (UTC)";
+        a.begin = a.end = DateTime { gtz, 2015, 6, day, 9, 0, 0 };
+        expected.push_back(a);
+    }
 
     EXPECT_EQ(expected, planner->appointments().get());
 

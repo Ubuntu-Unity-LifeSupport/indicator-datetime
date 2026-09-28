@@ -1,3 +1,17 @@
+indicator-datetime (15.10+21.04.20210304-0ubuntu6+unity3) resolute; urgency=medium
+
+  * tests/test-eds-ics-tasks-without-start: cover the case +unity2's guard
+    for components without a time exists for: an override (RECURRENCE-ID)
+    of a recurring task with neither DTSTART nor DUE, which
+    merge_detached_instances() hands to the engine unfiltered by EDS.
+    Without the guard the service aborts in DateTime::get()
+    (UNITY-20260927-026).
+  * tests/run-eds-ics-test.sh: create the EDS tasks directory before
+    copying the test calendar; git does not keep the empty directory that
+    the release tarball ships, so builds from git failed every EDS test.
+
+ -- Ubuntu Unity Life Support <mihail.rozshko@gmail.com>  Mon, 28 Sep 2026 13:10:18 +0000
+
 indicator-datetime (15.10+21.04.20210304-0ubuntu6+unity2) resolute; urgency=medium
 
   * src/engine-eds.cpp: a task with only a due date (as Nextcloud Tasks
