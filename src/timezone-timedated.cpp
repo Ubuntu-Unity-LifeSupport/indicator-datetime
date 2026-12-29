@@ -42,8 +42,8 @@ public:
         m_connection{G_DBUS_CONNECTION(g_object_ref(G_OBJECT(connection)))},
         m_cancellable{g_cancellable_new()}
     {
-        // set the fallback value
-        m_owner.timezone.set("Etc/Utc");
+        // timedated can take seconds to answer: start with what the system says
+        m_owner.timezone.set(get_local_timezone());
 
         // watch for timedate1 on the bus
         m_watcher_id = g_bus_watch_name_on_connection(
@@ -82,6 +82,15 @@ public:
     }
 
 private:
+
+    static std::string get_local_timezone()
+    {
+        auto tz = g_time_zone_new_local();
+        const auto identifier = g_time_zone_get_identifier(tz);
+        const std::string ret {identifier && *identifier ? identifier : "Etc/Utc"};
+        g_time_zone_unref(tz);
+        return ret;
+    }
 
     static void on_timedate1_appeared(GDBusConnection * /*connection*/,
                                       const gchar     * name,

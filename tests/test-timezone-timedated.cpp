@@ -35,14 +35,17 @@ TEST_F(TestTimedatedFixture, HelloWorld)
 }
 
 /**
- * Test that the tzid is right if timedated isn't available
+ * Test that the tzid is the system's, at once, if timedated isn't available
  */
 TEST_F(TestTimedatedFixture, DefaultTimezone)
 {
-    const std::string expected_tzid{"Etc/Utc"};
+    const std::string expected_tzid{"America/New_York"};
 
+    g_setenv("TZ", expected_tzid.c_str(), true);
     TimedatedTimezone tmp {m_bus};
+    EXPECT_EQ(expected_tzid, tmp.timezone.get());
     EXPECT_TZID(expected_tzid, tmp);
+    g_unsetenv("TZ");
 }
 
 /**
