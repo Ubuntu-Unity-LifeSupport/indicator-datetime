@@ -1,3 +1,14 @@
+indicator-datetime (15.10+21.04.20210304-0ubuntu6+unity4) resolute; urgency=medium
+
+  * The clock in the panel could show UTC instead of the local time after a
+    login, for a moment or for the whole session. It now starts with the
+    time zone of the system, and asks the time zone service again if that
+    left without an answer (UNITY-20261229-007).
+  * tests/test-timezone-timedated: cover both. Build-Depends: python3-dbus
+    and python3-gi, for a test service.
+
+ -- Ubuntu Unity Life Support <mihail.rozshko@gmail.com>  Tue, 29 Dec 2026 16:58:00 +0000
+
 indicator-datetime (15.10+21.04.20210304-0ubuntu6+unity3) resolute; urgency=medium
 
   * tests/test-eds-ics-tasks-without-start: cover the case +unity2's guard
