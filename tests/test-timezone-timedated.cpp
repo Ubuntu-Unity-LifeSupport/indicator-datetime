@@ -85,3 +85,56 @@ TEST_F(TestTimedatedFixture, TimezoneChange)
         EXPECT_TZID(expected_tzid, tmp);
     }
 }
+
+/***
+****
+***/
+
+class TimedatedLeavesFixture: public TimedatedFixture
+{
+protected:
+
+    const std::string m_tzid {"Europe/Kyiv"};
+    gchar* m_tmpdir {};
+    gchar* m_service_file {};
+    gchar* m_marker_file {};
+
+    void add_services(GTestDBus* test_bus) override
+    {
+        m_tmpdir = g_dir_make_tmp("timedated-XXXXXX", nullptr);
+        ASSERT_NE(nullptr, m_tmpdir);
+        m_service_file = g_build_filename(m_tmpdir, "timedate1.service", nullptr);
+        m_marker_file = g_build_filename(m_tmpdir, "started", nullptr);
+
+        auto contents = g_strdup_printf("[D-BUS Service]\nName=%s\nExec=/usr/bin/python3 %s %s %s\n",
+                                        Bus::Timedate1::BUSNAME,
+                                        SRCDIR "/timedated-that-leaves.py",
+                                        m_marker_file,
+                                        m_tzid.c_str());
+        EXPECT_TRUE(g_file_set_contents(m_service_file, contents, -1, nullptr));
+        g_free(contents);
+
+        g_test_dbus_add_service_dir(test_bus, m_tmpdir);
+    }
+
+    void TearDown() override
+    {
+        TimedatedFixture::TearDown();
+
+        g_unlink(m_service_file);
+        g_unlink(m_marker_file);
+        g_rmdir(m_tmpdir);
+        g_clear_pointer(&m_service_file, g_free);
+        g_clear_pointer(&m_marker_file, g_free);
+        g_clear_pointer(&m_tmpdir, g_free);
+    }
+};
+
+/**
+ * Test that the tzid is right if timedated leaves without having answered
+ */
+TEST_F(TimedatedLeavesFixture, TimedatedLeavesFirst)
+{
+    TimedatedTimezone tmp {m_bus};
+    EXPECT_TZID(m_tzid, tmp);
+}

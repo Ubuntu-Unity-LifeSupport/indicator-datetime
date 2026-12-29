@@ -95,9 +95,15 @@ private:
 
     static void on_timedate1_vanished(GDBusConnection * /*connection*/,
                                       const gchar     * name,
-                                      gpointer          /*gself*/)
+                                      gpointer          gself)
     {
         g_debug("%s not present on bus", name);
+
+        // timedated ends itself when it is idle, maybe before we could ask it
+        // (if a call is still out, it will fail and ask again itself)
+        auto self = static_cast<Impl*>(gself);
+        if (!self->m_have_timezone && !self->m_asking)
+            self->ask_again();
     }
 
     static void on_properties_changed(GDBusConnection * /*connection*/,
@@ -131,8 +137,20 @@ private:
         g_strfreev(invalidated_properties);
     }
 
+    // asking starts timedated; returns false if it was asked too often already
+    bool ask_again()
+    {
+        if (m_retries >= MAX_RETRIES)
+            return false;
+
+        ++m_retries;
+        ask_for_timezone();
+        return true;
+    }
+
     void ask_for_timezone()
     {
+        m_asking = true;
         g_dbus_connection_call(
             m_connection,
             Bus::Timedate1::BUSNAME,
@@ -156,11 +174,22 @@ private:
         GVariant* v = g_dbus_connection_call_finish(G_DBUS_CONNECTION(connection), res, &error);
         if (error != nullptr)
         {
-            if (!g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
-                g_warning("%s Couldn't get timezone: %s", G_STRLOC, error->message);
+            if (!g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) // else gself is gone
+            {
+                auto self = static_cast<Impl*>(gself);
+                self->m_asking = false;
+                if (g_error_matches(error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN))
+                    g_debug("no timedated to ask: %s", error->message);
+                else if (self->m_have_timezone || !self->ask_again())
+                    g_warning("%s Couldn't get timezone: %s", G_STRLOC, error->message);
+            }
+
+            g_clear_error(&error);
         }
         else if (v != nullptr)
         {
+            static_cast<Impl*>(gself)->m_asking = false;
+
             GVariant* tzv {};
             g_variant_get(v, "(v)", &tzv);
             const char* tz = g_variant_get_string(tzv, nullptr);
@@ -180,6 +209,7 @@ private:
         g_return_if_fail(!tz.empty());
 
         g_debug("set timezone: '%s'", tz.c_str());
+        m_have_timezone = true;
         m_owner.timezone.set(tz);
     }
 
@@ -192,6 +222,10 @@ private:
     GCancellable* m_cancellable {};
     unsigned long m_signal_subscription_id {};
     unsigned int m_watcher_id {};
+    static constexpr int MAX_RETRIES {3};
+    int m_retries {0};
+    bool m_have_timezone {false};
+    bool m_asking {false};
 };
 
 /***

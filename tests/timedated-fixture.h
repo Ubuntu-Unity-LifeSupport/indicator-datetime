@@ -41,12 +41,16 @@ protected:
     GDBusConnection* m_bus {};
     GTestDBus* m_test_bus {};
 
+    // for tests that want services which the bus can start
+    virtual void add_services(GTestDBus* /*test_bus*/) {}
+
     virtual void SetUp() override
     {
         super::SetUp();
 
         // use a fake bus
         m_test_bus = g_test_dbus_new(G_TEST_DBUS_NONE);
+        add_services(m_test_bus);
         g_test_dbus_up(m_test_bus);
         const char * address = g_test_dbus_get_bus_address(m_test_bus);
         g_setenv("DBUS_SYSTEM_BUS_ADDRESS", address, true);

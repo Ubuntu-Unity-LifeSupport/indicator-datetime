@@ -60,6 +60,7 @@ add_test_by_name(test-menus)
 add_test_by_name(test-planner)
 add_test_by_name(test-settings)
 add_test_by_name(test-timezone-timedated)
+target_compile_definitions(test-timezone-timedated PRIVATE SRCDIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test_by_name(test-utils)
 
 set (TEST_NAME manual-test-snap)
